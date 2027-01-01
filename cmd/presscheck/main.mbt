@@ -8,6 +8,13 @@ fn command() -> @argparse.Command {
         "json",
         long="json",
         about="Print a machine-readable report",
+        conflicts_with=["html"],
+      ),
+      @argparse.FlagArg(
+        "html",
+        long="html",
+        about="Print a standalone, interactive approval history",
+        conflicts_with=["json"],
       ),
     ],
     options=[
@@ -47,11 +54,12 @@ async fn run(args : ArrayView[String]) -> Int32 {
   } else {
     @fs.read_text(path)
   }
-  let report = @press.check(text, through?)
-  let output = if matches.flags.get("json") == Some(true) {
-    report.json()
+  let (report, output) = if matches.flags.get("html") == Some(true) {
+    @press.timeline(text, through?)
   } else {
-    report.summary()
+    let report = @press.check(text, through?)
+    let json = matches.flags.get("json") == Some(true)
+    (report, if json { report.json() } else { report.summary() })
   }
   @stdio.stdout.text.write(output + "\n")
   if report.ready {

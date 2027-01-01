@@ -174,3 +174,69 @@ test "typos and blank reviewer names cannot create approvals" {
     "reviewer",
   )
 }
+
+///|
+test "a proof must be rebuilt, then approved with the new input versions" {
+  let events =
+    #|{"id":"s","stage":"one","op":"submit","revision":1},
+    #|{"id":"a","stage":"one","op":"approve","revision":1,"by":"Lee"},
+    #|{"id":"p","stage":"two","op":"submit","revision":1,"inputs":{"one":1}},
+    #|{"id":"q","stage":"two","op":"approve","revision":1,"by":"Ali"},
+    #|{"id":"s2","stage":"one","op":"submit","revision":2},
+    #|{"id":"a2","stage":"one","op":"approve","revision":2,"by":"Lee"},
+    #|{"id":"p2","stage":"two","op":"submit","revision":2,"inputs":{"one":2}},
+    #|{"id":"q2","stage":"two","op":"approve","revision":2,"by":"Ali"}
+  let data = history(events)
+  assert_false(@presscheck.check(data, through="a2").ready)
+  let pending = @presscheck.check(data, through="p2").stages[1]
+  assert_true(pending.invalidated_by == None && pending.reviewer == None)
+  assert_true(pending.action == Some("review"))
+  assert_true(@presscheck.check(data).ready)
+}
+
+///|
+test "an unknown checkpoint must not fall back to the current decision" {
+  let _ = @presscheck.check(chain, through="missing") catch {
+    @presscheck.Invalid(message) => {
+      assert_true(message.contains("Unknown checkpoint"))
+      return
+    }
+    other => raise other
+  }
+  fail("Expected a missing checkpoint error")
+}
+
+///|
+test "zero, repeated and decreasing revisions are rejected" {
+  let first =
+    #|{"id":"start","stage":"one","op":"submit","revision":3},
+  for version in [0, 2, 3] {
+    let next =
+      $|{"id":"next","stage":"one","op":"submit","revision":\{version}}
+    rejects(
+      history(first + next),
+      if version == 0 {
+        "positive"
+      } else {
+        "increase"
+      },
+    )
+  }
+}
+
+///|
+test "a duplicate JSON field cannot hide another revision" {
+  let bad =
+    #|{"id":"item","stage":"one","op":"submit","revision":1,"revision":2}
+  // Either revision alone is valid. A decoder that picks the first or last
+  // field must still fail this test.
+  for value in [1, 2] {
+    let valid =
+      $|{"id":"item","stage":"one","op":"submit","revision":\{value}}
+    assert_true(
+      @presscheck.check(history(valid)).stages[0].revision == Some(value),
+    )
+  }
+  let _ = @presscheck.check(history(bad)) catch { _ => return }
+  fail("Expected duplicate key rejection")
+}

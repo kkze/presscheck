@@ -83,6 +83,10 @@ fn invalidate(
   node : Node,
   event_id : String,
 ) -> Unit {
+  // No child can be current until its parent has been approved.
+  if node.status != Approved || node.children.is_empty() {
+    return
+  }
   let queue = node.children.copy()
   let mut i = 0
   while i < queue.length() {

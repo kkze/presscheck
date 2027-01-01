@@ -74,7 +74,15 @@ fn apply_event(
 /// Replay events in input order up to and including an optional event id.
 /// Exact retries are harmless. An id reused for a different event is an error.
 pub fn check(text : String, through? : String) -> Report raise {
-  let history = parse_history(text)
+  replay(parse_history(text), through, None)
+}
+
+///|
+fn replay(
+  history : History,
+  through : String?,
+  timeline : Array[(Event, Report)]?,
+) -> Report raise HistoryError {
   let graph = build_graph(history.stages)
   let seen : Map[String, Event] = Map([])
   let mut retries = 0
@@ -89,6 +97,13 @@ pub fn check(text : String, through? : String) -> Report raise {
       None => {
         apply_event(graph, event)
         seen[event.id] = event
+        if timeline is Some(log) {
+          if seen.length() > 250 ||
+            history.stages.length() > 5000 / seen.length() {
+            raise Invalid("HTML limit reached. Use a shorter prefix or --json.")
+          }
+          log.push((event, snapshot(history, graph, seen.length(), retries)))
+        }
       }
     }
     if Some(event.id) == through {
@@ -98,11 +113,21 @@ pub fn check(text : String, through? : String) -> Report raise {
   if through is Some(id) && !seen.contains(id) {
     raise Invalid("Unknown checkpoint '\{id}'")
   }
+  snapshot(history, graph, seen.length(), retries)
+}
+
+///|
+fn snapshot(
+  history : History,
+  graph : Map[String, Node],
+  events : Int32,
+  retries : Int32,
+) -> Report {
   let stages = history.stages.map(stage => describe_stage(graph, stage.id))
   {
     title: history.title,
-    ready: stages.all(s => s.status == "approved"),
-    events: seen.length(),
+    ready: graph.values().all(node => node.status == Approved),
+    events,
     retries,
     stages,
   }

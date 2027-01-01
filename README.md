@@ -4,7 +4,7 @@
 
 [English guide](#english) · [完整示例](examples/field-notes.json)
 
-## 三步看懂示例
+## 回放一次改稿
 
 在项目根目录用 MoonBit 1.0.0-rc3 或兼容工具链构建。只有命令行程序需要原生文件读写，依赖全部来自 MoonBit 标准库。
 
@@ -17,6 +17,7 @@ file=examples/field-notes.json
 "$tool" --through spine-edit "$file"
 "$tool" --through cover-3-ok "$file"
 "$tool" "$file"
+"$tool" --html "$file" > field-notes.html
 ```
 
 |节点|可否付印|所需操作|
@@ -26,7 +27,9 @@ file=examples/field-notes.json
 |`cover-3-ok`|暂停|封面已签，仍要用第 2 版正文和第 3 版封面重新出样。|
 |完整记录|可以|第 3 版校样和付印单已经依次通过。重复到达的改稿记录只算一次。|
 
-退出码 0 表示可以放行，1 表示审批仍未完成，2 表示输入、历史记录或参数有误。示例中间两次退出 1 是预期结果。将文件路径改为 `-` 可从标准输入读取。加 `--json` 可给流水线消费。
+退出码 0 表示可以放行，1 表示审批仍未完成，2 表示输入、历史记录或参数有误。两次审批暂停时退出 1 是预期结果。将文件路径改为 `-` 可从标准输入读取。加 `--json` 可给流水线消费。
+
+打开 `field-notes.html`，依次选事件 8、9、10 和 14，观察每个环节的状态。页面支持键盘方向键，无需网络或脚本。HTML 会包含每一步的书名、审核人和版本，请只交给有权阅读这些记录的人。导出上限为 250 个不同事件，且事件数与环节数的乘积不超过 5,000。较大的历史记录可以改用纯文本或 JSON 输出。
 
 ## 记录规则
 
@@ -43,6 +46,8 @@ file=examples/field-notes.json
 Presscheck checks whether the **current** revisions are cleared for release. The example lets you follow one cover edit through a print workflow. The unchanged manuscript keeps its approval. A proof built from the old cover remains stale even after the new cover is approved.
 
 Build with the commands above. Pass a JSON file or `-` for stdin. Use `--through EVENT` for a historical checkpoint, or `--json` for a machine-readable report. Exit codes are 0 for ready, 1 for hold and 2 for invalid input or usage. Only the prefix through the first matching event is replayed. The entire file must still match the input schema.
+
+Use `--html` to save a self-contained, script-free review. Select events 8, 9, 10 and 14 in the sample. The page includes the reviewer names. Share it only with the intended readers. HTML export supports up to 250 distinct events and 5,000 stage snapshots. The other output formats do not take snapshots.
 
 Use [the sample history](examples/field-notes.json) as a template. Each stage declares its immediate dependencies. A submission must advance its stage's revision and name the exact approved revision of every input. Approvals and requests for changes must name a reviewer. Repeated delivery of the same event is harmless. An ID collision, a stale approval or a missing dependency stops the run.
 
