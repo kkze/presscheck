@@ -2,7 +2,7 @@
 
 封面改稿以后，排版师还可以沿用昨天签过字的校样吗？Presscheck 读取一份本地 JSON 审批记录，列出仍然有效的签字、失效原因和当前可以做的事。每个环节只依赖自己实际使用的稿件版本。
 
-[English guide](#english) · [完整示例](examples/field-notes.json)
+[English guide](#english) · [完整示例](examples/field-notes.json) · [MIT 许可](LICENSE)
 
 ## 回放一次改稿
 
@@ -40,6 +40,10 @@ file=examples/field-notes.json
 - 上游改版或撤回时，沿依赖关系把受影响的旧稿标为 `stale`，保留首次触发失效的事件 ID。只给当前可执行的环节列出 `action`。全部环节都获批才可放行。
 
 本工具只核对传入记录的内部一致性。它无法验证审核人的身份或稿件的实际内容，也不发送邮件、不修改文件、不连接云端。示例人名和书稿均为虚构。
+
+## 来源与许可
+
+本项目以 MoonBit 实现，按 [MIT 许可证](LICENSE)发布。依赖图、事件回放、报告生成与测试均为本项目编写。解析、文件读写和命令行参数处理使用 [MoonBit 标准库](https://github.com/moonbitlang/core)。示例使用虚构的书稿和审批记录。
 
 ## English
 
