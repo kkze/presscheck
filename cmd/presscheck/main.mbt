@@ -14,7 +14,7 @@ fn command() -> @argparse.Command {
         "html",
         long="html",
         about="Print a standalone, interactive approval history",
-        conflicts_with=["json"],
+        conflicts_with=["json", "explain"],
       ),
     ],
     options=[
@@ -22,6 +22,12 @@ fn command() -> @argparse.Command {
         "through",
         long="through",
         about="Stop after the first occurrence of this event ID",
+      ),
+      @argparse.OptionArg(
+        "explain",
+        long="explain",
+        about="Trace one stage's submitted versions and original approvals",
+        conflicts_with=["html"],
       ),
     ],
     positionals=[
@@ -54,15 +60,19 @@ async fn run(args : ArrayView[String]) -> Int32 {
   } else {
     @fs.read_text(path)
   }
-  let (report, output) = if matches.flags.get("html") == Some(true) {
-    @press.timeline(text, through?)
+  let json = matches.flags.get("json") == Some(true)
+  let (ready, output) = if matches.flags.get("html") == Some(true) {
+    let (report, html) = @press.timeline(text, through?)
+    (report.ready, html)
+  } else if matches.values.get("explain") is Some(values) {
+    let trace = @press.explain(text, values[0], through?)
+    (trace.ready, if json { trace.json() } else { trace.summary() })
   } else {
     let report = @press.check(text, through?)
-    let json = matches.flags.get("json") == Some(true)
-    (report, if json { report.json() } else { report.summary() })
+    (report.ready, if json { report.json() } else { report.summary() })
   }
   @stdio.stdout.text.write(output + "\n")
-  if report.ready {
+  if ready {
     0
   } else {
     1

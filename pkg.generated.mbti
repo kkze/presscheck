@@ -8,6 +8,8 @@ import {
 // Values
 pub fn check(String, through? : String) -> Report raise
 
+pub fn explain(String, String, through? : String) -> Explanation raise
+
 pub fn timeline(String, through? : String) -> (Report, String) raise
 
 // Errors
@@ -29,6 +31,16 @@ pub struct Decision {
 }
 
 #derive(@json.ToJson)
+pub struct Explanation {
+  title : String
+  ready : Bool
+  target : Decision
+  sources : Array[Source]
+}
+pub fn Explanation::json(Self) -> String
+pub fn Explanation::summary(Self) -> String
+
+#derive(@json.ToJson)
 pub struct Report {
   title : String
   ready : Bool
@@ -38,6 +50,18 @@ pub struct Report {
 }
 pub fn Report::json(Self) -> String
 pub fn Report::summary(Self) -> String
+
+#derive(@json.ToJson)
+pub struct Source {
+  stage : String
+  revision : Int32
+  submitted_at : String
+  inputs : Map[String, Int32]
+  approved_at : String?
+  approved_by : String?
+  current_revision : Int32
+  current_status : String
+}
 
 // Type aliases
 

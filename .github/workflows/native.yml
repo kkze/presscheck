@@ -46,6 +46,10 @@ jobs:
           test "$status" -eq 1
           jq -e '.ready == false and (.stages | any(.stage == "print" and .status == "stale"))' held.json
           status=0
+          "$tool" --explain print --through proof-3-ok --json - < "$file" > trace.json || status=$?
+          test "$status" -eq 1
+          jq -e '.sources | any(.stage == "cover" and .revision == 2 and .current_revision == 3)' trace.json
+          status=0
           "$tool" --through missing "$file" || status=$?
           test "$status" -eq 2
           "$tool" --html "$file" > history.html

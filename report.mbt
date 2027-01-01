@@ -68,33 +68,41 @@ pub fn Report::json(self : Report) -> String {
 }
 
 ///|
+fn heading(title : String, ready : Bool) -> String {
+  let result = if ready { "READY" } else { "HOLD" }
+  "\{title}  [\{result}]"
+}
+
+///|
+fn decision_line(item : Decision) -> String {
+  let rev = if item.revision is Some(n) { " r\{n}" } else { "" }
+  let details : Array[String] = []
+  if item.invalidated_by is Some(id) {
+    details.push("invalidated by \{id}")
+  }
+  if !item.waiting_for.is_empty() {
+    details.push("waiting for " + item.waiting_for.join(", "))
+  }
+  if item.action is Some(action) {
+    details.push("next: \{action}")
+  }
+  if item.reviewer is Some(person) && item.status != "stale" {
+    details.push("reviewed by \{person}")
+  }
+  let line = "\{item.stage}\{rev}  \{item.status}"
+  if details.is_empty() {
+    line
+  } else {
+    line + "  · " + details.join("  · ")
+  }
+}
+
+///|
 /// Plain text keeps the next task on the same line as the decision.
 pub fn Report::summary(self : Report) -> String {
-  let result = if self.ready { "READY" } else { "HOLD" }
-  let out = ["\{self.title}  [\{result}]"]
+  let out = [heading(self.title, self.ready)]
   for item in self.stages {
-    let rev = if item.revision is Some(n) { " r\{n}" } else { "" }
-    let details : Array[String] = []
-    if item.invalidated_by is Some(id) {
-      details.push("invalidated by \{id}")
-    }
-    if !item.waiting_for.is_empty() {
-      details.push("waiting for " + item.waiting_for.join(", "))
-    }
-    if item.action is Some(action) {
-      details.push("next: \{action}")
-    }
-    if item.reviewer is Some(person) && item.status != "stale" {
-      details.push("reviewed by \{person}")
-    }
-    let line = "\{item.stage}\{rev}  \{item.status}"
-    out.push(
-      if details.is_empty() {
-        line
-      } else {
-        line + "  · " + details.join("  · ")
-      },
-    )
+    out.push(decision_line(item))
   }
   out.join("\n")
 }
