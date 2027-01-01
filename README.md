@@ -1,0 +1,49 @@
+# Presscheck
+
+封面改稿以后，排版师还可以沿用昨天签过字的校样吗？Presscheck 读取一份本地 JSON 审批记录，列出仍然有效的签字、失效原因和当前可以做的事。每个环节只依赖自己实际使用的稿件版本。
+
+[English guide](#english) · [完整示例](examples/field-notes.json)
+
+## 三步看懂示例
+
+在项目根目录用 MoonBit 1.0.0-rc3 或兼容工具链构建。只有命令行程序需要原生文件读写，依赖全部来自 MoonBit 标准库。
+
+```sh
+moon test --target native
+moon build --target native --release
+tool=./_build/native/release/build/cmd/presscheck/presscheck.exe
+file=examples/field-notes.json
+"$tool" --through ready "$file"
+"$tool" --through spine-edit "$file"
+"$tool" --through cover-3-ok "$file"
+"$tool" "$file"
+```
+
+|节点|可否付印|所需操作|
+|---|---|---|
+|`ready`|可以|正文、封面、校样、付印单都在用第 2 版。|
+|`spine-edit`|暂停|封面改了书脊，等待审核。正文的签字保留，旧校样和付印单失效。|
+|`cover-3-ok`|暂停|封面已签，仍要用第 2 版正文和第 3 版封面重新出样。|
+|完整记录|可以|第 3 版校样和付印单已经依次通过。重复到达的改稿记录只算一次。|
+
+退出码 0 表示可以放行，1 表示审批仍未完成，2 表示输入、历史记录或参数有误。示例中间两次退出 1 是预期结果。将文件路径改为 `-` 可从标准输入读取。加 `--json` 可给流水线消费。
+
+## 记录规则
+
+- 每份文件包含一个书名 `title`、一张 `stages` 环节表和按发生顺序排列的 `events`。环节的 `id` 必须唯一，`needs` 列出直接前置环节。可以乱序声明，但不能成环、重复或指向不存在的环节。
+- 事件包含唯一的 `id`、环节 `stage`、操作 `op`、正整数版本号 `revision`。同一 ID、内容相同的重试只计一次。相同 ID 的冲突内容会报错。
+- `submit` 提交比旧稿版本更高的新稿。`inputs` 按名称列出每个直接前置环节的已通过版本，例如 `{"copy":2,"cover":3}`。无前置时可以省略。这样能挡住用错稿件的迟到提交。
+- `approve` 由 `by` 指定审核人，只能审核当前待审版。`request_changes` 也要求审核人，可退回待审稿或撤回已签字的版本。退回后必须提交新版本。
+- 上游改版或撤回时，沿依赖关系把受影响的旧稿标为 `stale`，保留首次触发失效的事件 ID。只给当前可执行的环节列出 `action`。全部环节都获批才可放行。
+
+本工具只核对传入记录的内部一致性。它无法验证审核人的身份或稿件的实际内容，也不发送邮件、不修改文件、不连接云端。示例人名和书稿均为虚构。
+
+## English
+
+Presscheck checks whether the **current** revisions are cleared for release. The example lets you follow one cover edit through a print workflow. The unchanged manuscript keeps its approval. A proof built from the old cover remains stale even after the new cover is approved.
+
+Build with the commands above. Pass a JSON file or `-` for stdin. Use `--through EVENT` for a historical checkpoint, or `--json` for a machine-readable report. Exit codes are 0 for ready, 1 for hold and 2 for invalid input or usage. Only the prefix through the first matching event is replayed. The entire file must still match the input schema.
+
+Use [the sample history](examples/field-notes.json) as a template. Each stage declares its immediate dependencies. A submission must advance its stage's revision and name the exact approved revision of every input. Approvals and requests for changes must name a reviewer. Repeated delivery of the same event is harmless. An ID collision, a stale approval or a missing dependency stops the run.
+
+The library exposes `check(text, through?)`, returning a report with per-stage state and next actions. It validates supplied records locally. Identity verification, file contents and sending notifications remain the responsibility of the surrounding workflow.

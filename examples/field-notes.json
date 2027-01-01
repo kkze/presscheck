@@ -1,0 +1,26 @@
+{
+  "title": "Field Notes",
+  "stages": [
+    {"id": "copy", "needs": []},
+    {"id": "cover", "needs": []},
+    {"id": "proof", "needs": ["copy", "cover"]},
+    {"id": "print", "needs": ["proof"]}
+  ],
+  "events": [
+    {"id": "copy-2", "stage": "copy", "op": "submit", "revision": 2},
+    {"id": "copy-ok", "stage": "copy", "op": "approve", "revision": 2, "by": "Mina"},
+    {"id": "cover-2", "stage": "cover", "op": "submit", "revision": 2},
+    {"id": "cover-ok", "stage": "cover", "op": "approve", "revision": 2, "by": "Jan"},
+    {"id": "proof-2", "stage": "proof", "op": "submit", "revision": 2, "inputs": {"copy": 2, "cover": 2}},
+    {"id": "proof-ok", "stage": "proof", "op": "approve", "revision": 2, "by": "Sol"},
+    {"id": "print-2", "stage": "print", "op": "submit", "revision": 2, "inputs": {"proof": 2}},
+    {"id": "ready", "stage": "print", "op": "approve", "revision": 2, "by": "Mina"},
+    {"id": "spine-edit", "stage": "cover", "op": "submit", "revision": 3},
+    {"id": "spine-edit", "stage": "cover", "op": "submit", "revision": 3},
+    {"id": "cover-3-ok", "stage": "cover", "op": "approve", "revision": 3, "by": "Jan"},
+    {"id": "proof-3", "stage": "proof", "op": "submit", "revision": 3, "inputs": {"copy": 2, "cover": 3}},
+    {"id": "proof-3-ok", "stage": "proof", "op": "approve", "revision": 3, "by": "Sol"},
+    {"id": "print-3", "stage": "print", "op": "submit", "revision": 3, "inputs": {"proof": 3}},
+    {"id": "released", "stage": "print", "op": "approve", "revision": 3, "by": "Mina"}
+  ]
+}

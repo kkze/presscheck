@@ -1,0 +1,42 @@
+// Generated file, DON'T EDIT IT
+package "kkze/presscheck"
+
+import {
+  "moonbitlang/core/json",
+}
+
+// Values
+pub fn check(String, through? : String) -> Report raise
+
+// Errors
+pub(all) suberror HistoryError {
+  Invalid(String)
+}
+
+// Types and methods
+#derive(@json.ToJson)
+pub struct Decision {
+  stage : String
+  revision : Int32?
+  status : String
+  reviewer : String?
+  invalidated_by : String?
+  inputs : Map[String, Int32]
+  waiting_for : Array[String]
+  action : String?
+}
+
+#derive(@json.ToJson)
+pub struct Report {
+  title : String
+  ready : Bool
+  events : Int32
+  retries : Int32
+  stages : Array[Decision]
+}
+pub fn Report::json(Self) -> String
+pub fn Report::summary(Self) -> String
+
+// Type aliases
+
+// Traits
