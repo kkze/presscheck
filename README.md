@@ -2,13 +2,14 @@
 
 封面改稿以后，排版师还可以沿用昨天签过字的校样吗？Presscheck 读取一份本地 JSON 审批记录，列出仍然有效的签字、失效原因和当前可以做的事。每个环节只依赖自己实际使用的稿件版本。
 
-[English guide](#english) · [完整示例](examples/field-notes.json) · [MIT 许可](LICENSE)
+[下载离线演示](https://github.com/kkze/presscheck/releases/download/v0.1.0/Presscheck.html) · [English guide](#english) · [完整示例](examples/field-notes.json) · [Linux 构建记录](https://github.com/kkze/presscheck/actions/workflows/native.yml) · [MIT 许可](LICENSE)
 
 ## 回放一次改稿
 
 在项目根目录用 MoonBit 1.0.0-rc3 或兼容工具链构建。只有命令行程序需要原生文件读写，依赖全部来自 MoonBit 标准库。
 
 ```sh
+moon check --target native
 moon test --target native
 moon build --target native --release
 tool=./_build/native/release/build/cmd/presscheck/presscheck.exe

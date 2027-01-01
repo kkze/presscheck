@@ -1,0 +1,52 @@
+name: Native CLI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  native:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5
+        with:
+          persist-credentials: false
+      - name: Install MoonBit 1.0.0-rc3 and matching core
+        working-directory: ${{ runner.temp }}
+        run: |
+          version=1.0.0-rc3%2B59b6157b9
+          base=https://cli.moonbitlang.com
+          curl -fsSL --retry 3 "$base/binaries/$version/moonbit-linux-x86_64.tar.gz" -o sdk.tar.gz
+          curl -fsSL --retry 3 "$base/cores/core-$version.tar.gz" -o core.tar.gz
+          sha256sum -c <<'SUMS'
+          578dae6dfa7abb5d2a3e7c5072457daeacfeb0ae025623a987a576d43cc10e74  sdk.tar.gz
+          29b5deb23d0deee17dfac59f71a68e74df41d5c6fc3a94a8029a50404c88c5e8  core.tar.gz
+          SUMS
+          mkdir -p "$HOME/.moon/lib"
+          tar -xzf sdk.tar.gz -C "$HOME/.moon"
+          tar -xzf core.tar.gz -C "$HOME/.moon/lib"
+          chmod +x "$HOME"/.moon/bin/* "$HOME/.moon/bin/internal/tcc"
+          echo "$HOME/.moon/bin" >> "$GITHUB_PATH"
+          "$HOME/.moon/bin/moon" -C "$HOME/.moon/lib/core" bundle --target native --warn-list -a
+      - run: moon check --target native
+      - run: moon test --target native
+      - run: moon build --target native --release
+      - name: Check ready, hold and invalid checkpoint exit codes
+        run: |
+          tool=./_build/native/release/build/cmd/presscheck/presscheck.exe
+          file=examples/field-notes.json
+          "$tool" --through ready "$file"
+          status=0
+          "$tool" --through spine-edit --json "$file" > held.json || status=$?
+          test "$status" -eq 1
+          jq -e '.ready == false and (.stages | any(.stage == "print" and .status == "stale"))' held.json
+          status=0
+          "$tool" --through missing "$file" || status=$?
+          test "$status" -eq 2
+          "$tool" --html "$file" > history.html
+          grep -q 'Field Notes' history.html
